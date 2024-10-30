@@ -1,3 +1,19 @@
+use std::{
+    fs::File,
+    io::{Error, Write},
+};
+
+fn write_regs_to_output_file(regs: &[u32]) -> Result<(), Error> {
+    let mut data: Vec<u8> = vec![0; 32 * 4];
+    for reg_idx in 0..32 {
+        for reg_byte_idx in 0..4 {
+            data[reg_idx * 4 + reg_byte_idx] = (regs[reg_idx] >> (8 * reg_byte_idx) & 0xff) as u8;
+        }
+    }
+    let mut output = File::create("./test.res").expect("Unable to create test.res file");
+    output.write_all(&data)
+}
+
 fn main() {
     let mut pc: u32 = 0;
     let mut regs: Vec<u32> = vec![0; 4];
@@ -32,5 +48,40 @@ fn main() {
         }
         println!()
     }
-    println!("Exiting")
+    println!("Exiting");
+
+    let addlarge_test_regs: Vec<u32> = vec![
+        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x80000001, 0x7ffffffe, 0xffffffff, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x0000000a, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
+        0x00000000, 0x00000000, 0x00000000, 0x00000000,
+    ];
+
+    match write_regs_to_output_file(&addlarge_test_regs) {
+        Ok(_) => (),
+        Err(error) => panic!("Error in writing registers to output file: {error:?}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+
+    // use super::*; Uncomment when we make the tests create the simulator object.
+    use std::fs;
+
+    #[test]
+    fn task_1_tests() {
+        let expected_bytes = match fs::read("./autotest/task1/addlarge.res") {
+            Ok(bytes) => bytes,
+            Err(error) => panic!("Error in reading expected output file: {error:?}"),
+        };
+
+        let actual_bytes = match fs::read("./test.res") {
+            Ok(bytes) => bytes,
+            Err(error) => panic!("Error in reading actual output file: {error:?}"),
+        };
+
+        assert_eq!(expected_bytes, actual_bytes);
+    }
 }
