@@ -15,7 +15,12 @@ fn main() {
         let opcode = instr & 0x7f;
         let rd = (instr >> 7) & 0x01f;
         let rs1 = (instr >> 15) & 0x01f;
-        let imm = instr >> 20;
+        let rs2 = instr >> 20 & 0b1_1111;
+        let imm_i = instr >> 20;
+        let imm_s = instr >> 7 & 0b1_1111 | instr >> 20 & 0b1111_1110_0000;
+        let imm_b = instr >> 8 & 0b1111 | instr >> 21 & 0b11_1111_0000 | instr << 3 & 0b100_0000_0000 | instr >> 20 & 0b1000_0000_0000;
+        let imm_u = instr >> 12;
+        let imm_j = instr >> 21 & 0b11_1111_1111 | instr >> 10 & 0b100_0000_0000 | instr >> 1 & 0b111_1111_1000_0000_0000 | instr >> 12 & 0b1000_0000_0000_0000_0000;
 
         match opcode {
             0x13 => regs[rd as usize] = regs[rs1 as usize] + imm,
