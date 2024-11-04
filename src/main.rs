@@ -1,4 +1,27 @@
+use std::env;
+use std::path::Path;
+
+fn is_valid_input() -> bool {
+    let args: Vec<String> = env::args().collect();
+
+    if args.len() != 2 {
+        println!("Expected 1 argument");
+        return false;
+    }
+
+    let path = Path::new(&args[1]);
+    if !path.is_file() {
+        println!("Expected argumet to be path to file");
+        return false;
+    }
+
+    println!("The path given is {}.", args[1]);
+    true
+}
+
 fn main() {
+    is_valid_input();
+
     let mut pc: u32 = 0;
     let mut regs: Vec<u32> = vec![0; 4];
 
