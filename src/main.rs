@@ -13,6 +13,8 @@ fn main() {
     loop {
         let instr = progr[(pc >> 2) as usize];
         let opcode = instr & 0x7f;
+        let func3 = instr >> 12 & 0b111;
+        let func7 = instr >> 25;
         let rd = (instr >> 7) & 0x01f;
         let rs1 = (instr >> 15) & 0x01f;
         let rs2 = instr >> 20 & 0b1_1111;
