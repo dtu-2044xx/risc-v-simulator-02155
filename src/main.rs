@@ -1,8 +1,54 @@
 use std::process::exit;
 
+fn decode_func3(instr: u32) -> u8 {
+    (instr >> 12 & 0b111) as u8
+}
+
+fn decode_func7(instr: u32) -> u8 {
+    (instr >> 25) as u8
+}
+
+fn decode_rd(instr: u32) -> u8 {
+    (instr >> 7 & 0x01f) as u8
+}
+
+fn decode_rs1(instr: u32) -> u8 {
+    (instr >> 15 & 0x01f) as u8
+}
+
+fn decode_rs2(instr: u32) -> u8 {
+    (instr >> 20 & 0b1_1111) as u8
+}
+
+fn decode_imm_i(instr: u32) -> u16 {
+    (instr >> 20) as u16
+}
+
+fn decode_imm_s(instr: u32) -> u16 {
+    (instr >> 7 & 0b1_1111 | instr >> 20 & 0b1111_1110_0000) as u16
+}
+
+fn decode_imm_b(instr: u32) -> u16 {
+    (instr >> 8 & 0b1111
+        | instr >> 21 & 0b11_1111_0000
+        | instr << 3 & 0b100_0000_0000
+        | instr >> 20 & 0b1000_0000_0000) as u16
+}
+
+fn decode_imm_u(instr: u32) -> u32 {
+    instr >> 12
+}
+
+fn decode_imm_j(instr: u32) -> u32 {
+    instr >> 21 & 0b11_1111_1111
+        | instr >> 10 & 0b100_0000_0000
+        | instr >> 1 & 0b111_1111_1000_0000_0000
+        | instr >> 12 & 0b1000_0000_0000_0000_0000
+}
+
 fn main() {
     let mut pc: u32 = 0;
-    let mut regs: Vec<u32> = vec![0; 4];
+    let mut regs: Vec<u32> = vec![0; 32];
 
     let progr: Vec<u32> = vec![
         0x00200093, // addi x1 x0 2
@@ -15,36 +61,31 @@ fn main() {
     loop {
         let instr = progr[(pc >> 2) as usize];
         let opcode = instr & 0x7f;
-        let rd = (instr >> 7) & 0x01f;
-        let rs1 = (instr >> 15) & 0x01f;
-        let rs2 = instr >> 20 & 0b1_1111;
-        let imm_i = instr >> 20;
-        let imm_s = instr >> 7 & 0b1_1111 | instr >> 20 & 0b1111_1110_0000;
-        let imm_b = instr >> 8 & 0b1111
-            | instr >> 21 & 0b11_1111_0000
-            | instr << 3 & 0b100_0000_0000
-            | instr >> 20 & 0b1000_0000_0000;
-        let imm_u = instr >> 12;
-        let imm_j = instr >> 21 & 0b11_1111_1111
-            | instr >> 10 & 0b100_0000_0000
-            | instr >> 1 & 0b111_1111_1000_0000_0000
-            | instr >> 12 & 0b1000_0000_0000_0000_0000;
 
         match opcode {
             0b0110111 => {
                 // LUI
+                let rd = decode_rd(instr);
+                let imm = decode_imm_u(instr);
                 todo!()
             }
             0b0010111 => {
                 // AUIPC
+                let rd = decode_rd(instr);
+                let imm = decode_imm_u(instr);
                 todo!()
             }
             0b1101111 => {
                 // JAL
+                let rd = decode_rd(instr);
+                let imm = decode_imm_j(instr);
                 todo!()
             }
             0b1100111 => {
                 // JALR
+                let rd = decode_rd(instr);
+                let rs1 = decode_rs1(instr);
+                let imm = decode_imm_i(instr);
                 todo!()
             }
             0b0001111 => {
@@ -57,7 +98,10 @@ fn main() {
             }
             0b1100011 => {
                 // Branch
-                let func3 = instr >> 12 & 0b111;
+                let rs1 = decode_rs1(instr);
+                let rs2 = decode_rs2(instr);
+                let imm = decode_imm_b(instr);
+                let func3 = decode_func3(instr);
                 match func3 {
                     0b000 => {
                         // BEQ
@@ -91,7 +135,10 @@ fn main() {
             }
             0b0000011 => {
                 // Load
-                let func3 = instr >> 12 & 0b111;
+                let rd = decode_rd(instr);
+                let rs1 = decode_rs1(instr);
+                let imm = decode_imm_i(instr);
+                let func3 = decode_func3(instr);
                 match func3 {
                     0b000 => {
                         // LB
@@ -121,7 +168,10 @@ fn main() {
             }
             0b0100011 => {
                 // Store
-                let func3 = instr >> 12 & 0b111;
+                let rs1 = decode_rs1(instr);
+                let rs2 = decode_rs2(instr);
+                let imm = decode_imm_s(instr);
+                let func3 = decode_func3(instr);
                 match func3 {
                     0b000 => {
                         // SB
@@ -143,7 +193,11 @@ fn main() {
             }
             0b0010011 => {
                 // I-type or shifting
-                let func3 = instr >> 12 & 0b111;
+                let rd = decode_rd(instr);
+                let rs1 = decode_rs1(instr);
+                let imm = decode_imm_i(instr);
+                let shamt = decode_rs2(instr);
+                let func3 = decode_func3(instr);
                 match func3 {
                     0b000 => {
                         // ADDI
@@ -174,7 +228,7 @@ fn main() {
                         todo!()
                     }
                     0b101 => {
-                        let func7 = instr >> 25;
+                        let func7 = decode_func7(instr);
                         match func7 {
                             0b0000000 => {
                                 // SRLI
@@ -198,10 +252,13 @@ fn main() {
             }
             0b0110011 => {
                 // R-type
-                let func3 = instr >> 12 & 0b111;
+                let rd = decode_rd(instr);
+                let rs1 = decode_rs1(instr);
+                let rs2 = decode_rs2(instr);
+                let func3 = decode_func3(instr);
                 match func3 {
                     0b000 => {
-                        let func7 = instr >> 25;
+                        let func7 = decode_func7(instr);
                         match func7 {
                             0b0000000 => {
                                 // ADD
@@ -234,7 +291,7 @@ fn main() {
                         todo!()
                     }
                     0b101 => {
-                        let func7 = instr >> 25;
+                        let func7 = decode_func7(instr);
                         match func7 {
                             0b0000000 => {
                                 // SRL
