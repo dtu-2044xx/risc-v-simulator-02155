@@ -68,20 +68,54 @@ fn main() {
 mod tests {
 
     // use super::*; Uncomment when we make the tests create the simulator object.
-    use std::fs;
+    use std::{ffi::OsStr, fs, path::Path};
 
     #[test]
     fn task_1_tests() {
-        let expected_bytes = match fs::read("./autotest/task1/addlarge.res") {
-            Ok(bytes) => bytes,
-            Err(error) => panic!("Error in reading expected output file: {error:?}"),
+        let paths = match fs::read_dir("./autotest/task1") {
+            Ok(r) => r,
+            Err(error) => panic!("Error in reading test folder content: {error:?}"),
         };
 
-        let actual_bytes = match fs::read("./test.res") {
-            Ok(bytes) => bytes,
-            Err(error) => panic!("Error in reading actual output file: {error:?}"),
-        };
+        let mut last_run_file = OsStr::new("").to_os_string();
 
-        assert_eq!(expected_bytes, actual_bytes);
+        for path in paths {
+            match path {
+                Ok(file) => {
+                    let file_with_ext = file.file_name().into_string().unwrap();
+                    let file_without_ext = Path::new(&file_with_ext).file_stem().unwrap();
+
+                    if !file_without_ext.eq(&last_run_file) {
+                        let expected_bytes = match fs::read(format!(
+                            "./autotest/task1/{0}.res",
+                            file_without_ext.to_str().unwrap()
+                        )) {
+                            Ok(bytes) => bytes,
+                            Err(error) => {
+                                panic!("Error in reading expected output file: {error:?}")
+                            }
+                        };
+
+                        let actual_bytes = match fs::read("./test.res") {
+                            Ok(bytes) => bytes,
+                            Err(error) => panic!("Error in reading actual output file: {error:?}"),
+                        };
+
+                        let equal = expected_bytes.eq(&actual_bytes);
+
+                        if !equal {
+                            println!(
+                                "--- {0} is not equal ---",
+                                file_without_ext.to_str().unwrap()
+                            );
+                            assert_eq!(expected_bytes, actual_bytes);
+                        }
+
+                        last_run_file = file_without_ext.to_os_string();
+                    }
+                }
+                Err(error) => panic!("Error in reading file entry: {error:?}"),
+            }
+        }
     }
 }
