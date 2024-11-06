@@ -52,7 +52,7 @@ fn decode_imm_j(instr: u32) -> i32 {
         | (instr as i32) >> 12 & 0b1000_0000_0000_0000_0000
 }
 
-fn write_regs_to_output_file(regs: &[u32]) -> Result<(), Error> {
+fn write_regs_to_output_file(regs: &[i32]) -> Result<(), Error> {
     let mut data: Vec<u8> = vec![0; 32 * 4];
     for reg_idx in 0..32 {
         for reg_byte_idx in 0..4 {
@@ -108,10 +108,17 @@ fn print_bin(data: &Vec<u32>) {
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    is_valid_input();
+    simulate(String::from(""));
+}
 
-    let progr = read_file_as_u32_vec(&args[1]);
+fn simulate(mut path: String) {
+    if path.eq("") {
+        let args: Vec<String> = env::args().collect();
+        is_valid_input();
+        path = args[1].to_owned();
+    }
+
+    let progr = read_file_as_u32_vec(&path);
     print_bin(&progr);
 
     let mut pc: u32 = 0;
@@ -156,7 +163,7 @@ fn main() {
             0b1110011 => {
                 // ECALL
                 if regs[17] == 10 {
-                    exit(0);
+                    break;
                 }
             }
             0b1100011 => {
@@ -331,7 +338,6 @@ fn main() {
                         match func7 {
                             0b0000000 => {
                                 // ADD
-                                println!("HERE9 {} + {}", regs[rs1 as usize], regs[rs2 as usize]);
                                 regs[rd as usize] = regs[rs1 as usize] + regs[rs2 as usize];
                             }
                             0b0100000 => {
@@ -414,27 +420,19 @@ fn main() {
         }
         println!()
     }
-    println!("Exiting");
-
-    let addlarge_test_regs: Vec<u32> = vec![
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x80000001, 0x7ffffffe, 0xffffffff, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x0000000a, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-        0x00000000, 0x00000000, 0x00000000, 0x00000000,
-    ];
-
-    match write_regs_to_output_file(&addlarge_test_regs) {
+    match write_regs_to_output_file(&regs) {
         Ok(_) => (),
-        Err(error) => panic!("Error in writing registers to output file: {error:?}"),
+        Err(error) => {
+            panic!("Error in writing registers to output file: {error:?}")
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
 
-    // use super::*; Uncomment when we make the tests create the simulator object.
-    use std::{ffi::OsStr, fs, path::Path};
+    use super::*; //Uncomment when we make the tests create the simulator object.
+    use std::{ffi::OsStr, fs, path::Path, thread};
 
     #[test]
     fn task_1_tests() {
@@ -461,6 +459,11 @@ mod tests {
                                 panic!("Error in reading expected output file: {error:?}")
                             }
                         };
+
+                        simulate(format!(
+                            "./autotest/task1/{0}.bin",
+                            file_without_ext.to_str().unwrap()
+                        ));
 
                         let actual_bytes = match fs::read("./test.res") {
                             Ok(bytes) => bytes,
