@@ -1,4 +1,5 @@
 use std::env;
+use std::fs;
 use std::path::Path;
 
 fn is_valid_input() -> bool {
@@ -19,8 +20,38 @@ fn is_valid_input() -> bool {
     true
 }
 
+fn read_file_as_u32_vec(path: &str) -> Vec<u32> {
+    let data: Vec<u8> = fs::read(path).expect("Failed to read file");
+
+    let num = data.len() / 4;
+
+    let mut data32: Vec<u32> = vec![0; num];
+
+    for i in 0..num {
+        data32[i] = (data[0 + 4 * i] as u32) << 24
+            | (data[1 + 4 * i] as u32) << 16
+            | (data[2 + 4 * i] as u32) << 8
+            | (data[3 + 4 * i] as u32);
+    }
+
+    data32
+}
+
+fn print_bin(data: Vec<u32>) {
+    println!("\nBinary output of file");
+    for (i, byte) in data.iter().enumerate() {
+        println!("{:032b} ", byte);
+    }
+    println!();
+    println!();
+}
+
 fn main() {
+    let args: Vec<String> = env::args().collect();
     is_valid_input();
+
+    let data = read_file_as_u32_vec(&args[1]);
+    print_bin(data);
 
     let mut pc: u32 = 0;
     let mut regs: Vec<u32> = vec![0; 4];
