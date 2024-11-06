@@ -6,50 +6,50 @@ use std::{
     process::exit,
 };
 
-fn decode_func3(instr: u32) -> u8 {
-    (instr >> 12 & 0b111) as u8
+fn decode_func3(instr: u32) -> i8 {
+    (instr >> 12 & 0b111) as i8
 }
 
-fn decode_func7(instr: u32) -> u8 {
-    (instr >> 25) as u8
+fn decode_func7(instr: u32) -> i8 {
+    (instr >> 25) as i8
 }
 
-fn decode_rd(instr: u32) -> u8 {
-    (instr >> 7 & 0x01f) as u8
+fn decode_rd(instr: u32) -> i8 {
+    (instr >> 7 & 0x01f) as i8
 }
 
-fn decode_rs1(instr: u32) -> u8 {
-    (instr >> 15 & 0x01f) as u8
+fn decode_rs1(instr: u32) -> i8 {
+    (instr >> 15 & 0x01f) as i8
 }
 
-fn decode_rs2(instr: u32) -> u8 {
-    (instr >> 20 & 0b1_1111) as u8
+fn decode_rs2(instr: u32) -> i8 {
+    (instr >> 20 & 0b1_1111) as i8
 }
 
-fn decode_imm_i(instr: u32) -> u16 {
-    (instr >> 20) as u16
+fn decode_imm_i(instr: u32) -> i32 {
+    (instr as i32) >> 20
 }
 
-fn decode_imm_s(instr: u32) -> u16 {
-    (instr >> 7 & 0b1_1111 | instr >> 20 & 0b1111_1110_0000) as u16
+fn decode_imm_s(instr: u32) -> i32 {
+    (instr as i32) >> 7 & 0b1_1111 | (instr as i32) >> 20 & 0b1111_1110_0000
 }
 
-fn decode_imm_b(instr: u32) -> u16 {
-    (instr >> 8 & 0b1111
-        | instr >> 21 & 0b11_1111_0000
-        | instr << 3 & 0b100_0000_0000
-        | instr >> 20 & 0b1000_0000_0000) as u16
+fn decode_imm_b(instr: u32) -> i32 {
+    (instr as i32) >> 8 & 0b1111
+        | (instr as i32) >> 21 & 0b11_1111_0000
+        | (instr as i32) << 3 & 0b100_0000_0000
+        | (instr as i32) >> 20 & 0b1000_0000_0000
 }
 
-fn decode_imm_u(instr: u32) -> u32 {
-    instr & 0xFFFFF000
+fn decode_imm_u(instr: u32) -> i32 {
+    (instr & 0xFFFFF000) as i32
 }
 
-fn decode_imm_j(instr: u32) -> u32 {
-    instr >> 21 & 0b11_1111_1111
-        | instr >> 10 & 0b100_0000_0000
-        | instr >> 1 & 0b111_1111_1000_0000_0000
-        | instr >> 12 & 0b1000_0000_0000_0000_0000
+fn decode_imm_j(instr: u32) -> i32 {
+    (instr as i32) >> 21 & 0b11_1111_1111
+        | (instr as i32) >> 10 & 0b100_0000_0000
+        | (instr as i32) >> 1 & 0b111_1111_1000_0000_0000
+        | (instr as i32) >> 12 & 0b1000_0000_0000_0000_0000
 }
 
 fn write_regs_to_output_file(regs: &[u32]) -> Result<(), Error> {
@@ -115,7 +115,7 @@ fn main() {
     print_bin(&progr);
 
     let mut pc: u32 = 0;
-    let mut regs: Vec<u32> = vec![0; 32];
+    let mut regs: Vec<i32> = vec![0; 32];
 
     println!("Starting simulation");
 
@@ -264,7 +264,7 @@ fn main() {
                 match func3 {
                     0b000 => {
                         // ADDI
-                        regs[rd as usize] = regs[rs1 as usize] + (imm as u32);
+                        regs[rd as usize] = regs[rs1 as usize] + imm;
                     }
                     0b010 => {
                         // SLTI
@@ -275,22 +275,22 @@ fn main() {
                     }
                     0b011 => {
                         // SLTIU
-                        regs[rd as usize] = match regs[rs1 as usize] < (imm as u32) {
+                        regs[rd as usize] = match regs[rs1 as usize] < imm {
                             true => 1,
                             false => 0,
                         }
                     }
                     0b100 => {
                         // XORI
-                        regs[rd as usize] = regs[rs1 as usize] ^ (imm as u32);
+                        regs[rd as usize] = regs[rs1 as usize] ^ imm;
                     }
                     0b110 => {
                         // ORI
-                        regs[rd as usize] = regs[rs1 as usize] | (imm as u32);
+                        regs[rd as usize] = regs[rs1 as usize] | imm;
                     }
                     0b111 => {
                         // ANDI
-                        regs[rd as usize] = regs[rs1 as usize] & (imm as u32);
+                        regs[rd as usize] = regs[rs1 as usize] & imm;
                     }
                     0b001 => {
                         // SLLI
@@ -305,8 +305,7 @@ fn main() {
                             }
                             0b0100000 => {
                                 // SRAI
-                                regs[rd as usize] =
-                                    ((regs[rs1 as usize] as i32) >> (shamt as i8)) as u32;
+                                regs[rd as usize] = (regs[rs1 as usize] as i32) >> (shamt as i8);
                             }
                             _ => {
                                 println!("Unknown func7 value for a shifting instruction");
@@ -332,9 +331,8 @@ fn main() {
                         match func7 {
                             0b0000000 => {
                                 // ADD
-                                regs[rd as usize] = ((regs[rs1 as usize] as i32)
-                                    + (regs[rs2 as usize] as i32))
-                                    as u32;
+                                println!("HERE9 {} + {}", regs[rs1 as usize], regs[rs2 as usize]);
+                                regs[rd as usize] = regs[rs1 as usize] + regs[rs2 as usize];
                             }
                             0b0100000 => {
                                 // SUB
@@ -378,8 +376,7 @@ fn main() {
                             }
                             0b0100000 => {
                                 // SRA
-                                regs[rd as usize] =
-                                    (regs[rs1 as usize] as i32 >> regs[rs2 as usize]) as u32;
+                                regs[rd as usize] = regs[rs1 as usize] as i32 >> regs[rs2 as usize];
                             }
                             _ => {
                                 println!("Unknown func7 value for SRL or SRA instruction");
