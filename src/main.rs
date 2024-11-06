@@ -94,14 +94,16 @@ fn main() {
                 // JAL
                 let rd = decode_rd(instr);
                 let imm = decode_imm_j(instr);
-                todo!()
+                regs[rd as usize] = pc + 4;
+                pc += imm;
             }
             0b1100111 => {
                 // JALR
                 let rd = decode_rd(instr);
                 let rs1 = decode_rs1(instr);
                 let imm = decode_imm_i(instr);
-                todo!()
+                regs[rd as usize] = pc + 4;
+                pc = regs[rs1 as usize] + imm as u32;
             }
             0b0001111 => {
                 // PAUSE
@@ -120,27 +122,39 @@ fn main() {
                 match func3 {
                     0b000 => {
                         // BEQ
-                        todo!()
+                        if regs[rs1 as usize] == regs[rs2 as usize] {
+                            pc += imm as u32;
+                        }
                     }
                     0b001 => {
                         // BNE
-                        todo!()
+                        if regs[rs1 as usize] != regs[rs2 as usize] {
+                            pc += imm as u32;
+                        }
                     }
                     0b100 => {
                         // BLT
-                        todo!()
+                        if (regs[rs1 as usize] as i32) < (regs[rs2 as usize] as i32) {
+                            pc += imm as u32;
+                        }
                     }
                     0b101 => {
                         // BGE
-                        todo!()
+                        if (regs[rs1 as usize] as i32) >= (regs[rs2 as usize] as i32) {
+                            pc += imm as u32;
+                        }
                     }
                     0b110 => {
                         // BLTU
-                        todo!()
+                        if regs[rs1 as usize] < regs[rs2 as usize] {
+                            pc += imm as u32;
+                        }
                     }
                     0b111 => {
                         // BGEU
-                        todo!()
+                        if regs[rs1 as usize] >= regs[rs2 as usize] {
+                            pc += imm as u32;
+                        }
                     }
                     _ => {
                         println!("Unknown func3 value for a branch instruction");
