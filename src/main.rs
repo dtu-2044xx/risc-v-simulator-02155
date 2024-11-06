@@ -111,7 +111,9 @@ fn main() {
             }
             0b1110011 => {
                 // ECALL
-                todo!()
+                if regs[17] == 10 {
+                    exit(0);
+                }
             }
             0b1100011 => {
                 // Branch
