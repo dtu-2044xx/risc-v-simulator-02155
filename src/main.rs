@@ -65,6 +65,8 @@ fn main() {
     let mut pc: u32 = 0;
     let mut regs: Vec<u32> = vec![0; 32];
 
+    let mut memory: Vec<u8> = vec![0; 1_048_576];
+
     let progr: Vec<u32> = vec![
         0x00200093, // addi x1 x0 2
         0x00300113, // addi x2 x0 3
@@ -82,13 +84,13 @@ fn main() {
                 // LUI
                 let rd = decode_rd(instr);
                 let imm = decode_imm_u(instr);
-                todo!()
+                regs[rd as usize] = imm;
             }
             0b0010111 => {
                 // AUIPC
                 let rd = decode_rd(instr);
                 let imm = decode_imm_u(instr);
-                todo!()
+                regs[rd as usize] = pc + imm;
             }
             0b1101111 => {
                 // JAL
@@ -155,25 +157,33 @@ fn main() {
                 let imm = decode_imm_i(instr);
                 let func3 = decode_func3(instr);
                 match func3 {
-                    0b000 => {
-                        // LB
-                        todo!()
+                    0b000 | 0b100 => {
+                        // LB & LBU
+                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        regs[rd as usize] = memory[address] as u32;
                     }
-                    0b001 => {
-                        // LH
-                        todo!()
+                    0b001 | 0b101 => {
+                        // LH & LHU
+                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        let right_half = memory[address] as u16;
+                        let left_half = memory[address + 1] as u16;
+
+                        let full = right_half | (left_half << 8);
+
+                        regs[rd as usize] = full as u32;
                     }
                     0b010 => {
                         // LW
-                        todo!()
-                    }
-                    0b100 => {
-                        // LBU
-                        todo!()
-                    }
-                    0b101 => {
-                        // LHU
-                        todo!()
+                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        // Byte order from least significant to most significant (little endian)
+                        let byte1 = memory[address] as u32;
+                        let byte2 = memory[address + 1] as u32;
+                        let byte3 = memory[address + 2] as u32;
+                        let byte4 = memory[address + 3] as u32;
+
+                        let full = byte1 | (byte2 << 8) | (byte3 << 16) | (byte4 << 24);
+
+                        regs[rd as usize] = full;
                     }
                     _ => {
                         println!("Unknown func3 value for a load instruction");
@@ -190,15 +200,33 @@ fn main() {
                 match func3 {
                     0b000 => {
                         // SB
-                        todo!()
+                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        memory[address] = regs[rs2 as usize] as u8;
                     }
                     0b001 => {
                         // SH
-                        todo!()
+                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        let full = regs[rs2 as usize];
+                        let right_half = (full & 0xFF) as u8;
+                        let left_half = (full >> 8) as u8;
+
+                        memory[address] = right_half;
+                        memory[address + 1] = left_half;
                     }
                     0b010 => {
-                        // Sw
-                        todo!()
+                        // SW
+                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        let full = regs[rs2 as usize];
+                        // Byte order from least significant to most significant (little endian)
+                        let byte1 = (full & 0xFF) as u8;
+                        let byte2 = ((full >> 8) & 0xFF) as u8;
+                        let byte3 = ((full >> 16) & 0xFF) as u8;
+                        let byte4 = ((full >> 24) & 0xFF) as u8;
+
+                        memory[address] = byte1;
+                        memory[address + 1] = byte2;
+                        memory[address + 2] = byte3;
+                        memory[address + 3] = byte4;
                     }
                     _ => {
                         println!("Unknown func3 value for a store instruction");
