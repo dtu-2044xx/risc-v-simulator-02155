@@ -269,11 +269,11 @@ fn main() {
                         match func7 {
                             0b0000000 => {
                                 // ADD
-                                todo!()
+                                regs[rd as usize] = regs[rs1 as usize] + regs[rs2 as usize];
                             }
                             0b0100000 => {
                                 // SUB
-                                todo!()
+                                regs[rd as usize] = regs[rs1 as usize] - regs[rs2 as usize];
                             }
                             _ => {
                                 println!("Unknown func7 value for ADD or SUB instruction");
@@ -283,30 +283,38 @@ fn main() {
                     }
                     0b001 => {
                         // SLL
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] << regs[rs2 as usize];
                     }
                     0b010 => {
                         // SLT
-                        todo!()
+                        regs[rd as usize] =
+                            match (regs[rs1 as usize] as i32) < (regs[rs2 as usize] as i32) {
+                                true => 1,
+                                false => 0,
+                            };
                     }
                     0b011 => {
                         // SLTU
-                        todo!()
+                        regs[rd as usize] = match regs[rs1 as usize] < regs[rs2 as usize] {
+                            true => 1,
+                            false => 0,
+                        };
                     }
                     0b100 => {
                         // XOR
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] ^ regs[rs2 as usize];
                     }
                     0b101 => {
                         let func7 = decode_func7(instr);
                         match func7 {
                             0b0000000 => {
                                 // SRL
-                                todo!()
+                                regs[rd as usize] = regs[rs1 as usize] >> regs[rs2 as usize];
                             }
                             0b0100000 => {
                                 // SRA
-                                todo!()
+                                regs[rd as usize] =
+                                    (regs[rs1 as usize] as i32 >> regs[rs2 as usize]) as u32;
                             }
                             _ => {
                                 println!("Unknown func7 value for SRL or SRA instruction");
@@ -316,11 +324,11 @@ fn main() {
                     }
                     0b110 => {
                         // OR
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] | regs[rs2 as usize];
                     }
                     0b111 => {
                         // AND
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] & regs[rs2 as usize];
                     }
                     _ => {
                         println!("Unknown func3 value for a R-type instruction");
