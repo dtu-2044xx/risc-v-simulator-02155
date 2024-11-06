@@ -201,42 +201,49 @@ fn main() {
                 match func3 {
                     0b000 => {
                         // ADDI
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] + (imm as u32);
                     }
                     0b010 => {
                         // SLTI
-                        todo!()
+                        regs[rd as usize] = match (regs[rs1 as usize] as i32) < (imm as i32) {
+                            true => 1,
+                            false => 0,
+                        }
                     }
                     0b011 => {
                         // SLTIU
-                        todo!()
+                        regs[rd as usize] = match regs[rs1 as usize] < (imm as u32) {
+                            true => 1,
+                            false => 0,
+                        }
                     }
                     0b100 => {
                         // XORI
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] ^ (imm as u32);
                     }
                     0b110 => {
                         // ORI
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] | (imm as u32);
                     }
                     0b111 => {
                         // ANDI
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] & (imm as u32);
                     }
                     0b001 => {
                         // SLLI
-                        todo!()
+                        regs[rd as usize] = regs[rs1 as usize] << shamt;
                     }
                     0b101 => {
                         let func7 = decode_func7(instr);
                         match func7 {
                             0b0000000 => {
                                 // SRLI
-                                todo!()
+                                regs[rd as usize] = regs[rs1 as usize] >> shamt;
                             }
                             0b0100000 => {
                                 // SRAI
-                                todo!()
+                                regs[rd as usize] =
+                                    ((regs[rs1 as usize] as i32) >> (shamt as i8)) as u32;
                             }
                             _ => {
                                 println!("Unknown func7 value for a shifting instruction");
