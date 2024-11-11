@@ -31,14 +31,15 @@ fn decode_imm_i(instr: u32) -> i32 {
 }
 
 fn decode_imm_s(instr: u32) -> i32 {
-    (instr as i32) >> 7 & 0b1_1111 | (instr as i32) >> 20 & 0b1111_1110_0000
+    let instr_i = instr as i32;
+    ((instr & 0xFE00_0000) as i32 | instr_i << 13 & 0x1F0_0000) >> 20
 }
 
 fn decode_imm_b(instr: u32) -> i32 {
     ((instr & 0x80000000) as i32
         | (instr as i32) << 23 & 0x40000000
         | (instr as i32) >> 1 & 0x3F000000
-        | (instr as i32) << 12 & 0xF00000)//0x100000)
+        | (instr as i32) << 12 & 0xF00000)
         >> 19
 }
 
@@ -47,10 +48,13 @@ fn decode_imm_u(instr: u32) -> i32 {
 }
 
 fn decode_imm_j(instr: u32) -> i32 {
-    (instr as i32) >> 21 & 0b11_1111_1111
-        | (instr as i32) >> 10 & 0b100_0000_0000
-        | (instr as i32) >> 1 & 0b111_1111_1000_0000_0000
-        | (instr as i32) >> 12 & 0b1000_0000_0000_0000_0000
+    let instr_i = instr as i32;
+
+    ((instr & 0x8000_0000) as i32
+        | instr_i << 11 & 0x7F80_0000
+        | instr_i << 2 & 0x40_0000
+        | instr_i >> 9 & 0x3F_F000)
+        >> 11
 }
 
 fn write_regs_to_output_file(regs: &[i32], output_path: String) -> Result<(), Error> {
@@ -134,7 +138,7 @@ fn simulate(mut path: String, output_path: String) {
     loop {
         let instr = progr[(pc >> 2) as usize];
         let opcode = instr & 0x7f;
-
+        println!("Instruction = {:032b}", instr);
         match opcode {
             0b0110111 => {
                 // LUI
@@ -153,7 +157,7 @@ fn simulate(mut path: String, output_path: String) {
                 let rd = decode_rd(instr);
                 let imm = decode_imm_j(instr);
                 regs[rd as usize] = pc + 4;
-                pc += imm;
+                pc += imm - 4;
             }
             0b1100111 => {
                 // JALR
@@ -161,7 +165,7 @@ fn simulate(mut path: String, output_path: String) {
                 let rs1 = decode_rs1(instr);
                 let imm = decode_imm_i(instr);
                 regs[rd as usize] = pc + 4;
-                pc = regs[rs1 as usize] + imm;
+                pc = regs[rs1 as usize] + imm - 4;
             }
             0b0001111 => {
                 // PAUSE
@@ -243,7 +247,7 @@ fn simulate(mut path: String, output_path: String) {
                         // LH
                         let address = (regs[rs1 as usize] + imm) as usize;
                         let right_half = memory[address] as i16;
-                        let left_half = memory[address + 1] as i16;
+                        let left_half = memory[address - 1] as i16;
 
                         let full = right_half | (left_half << 8);
 
@@ -264,9 +268,9 @@ fn simulate(mut path: String, output_path: String) {
                         let address = (regs[rs1 as usize] + imm) as usize;
                         // Byte order from least significant to most significant (little endian)
                         let byte1 = memory[address] as i32;
-                        let byte2 = memory[address + 1] as i32;
-                        let byte3 = memory[address + 2] as i32;
-                        let byte4 = memory[address + 3] as i32;
+                        let byte2 = memory[address - 1] as i32;
+                        let byte3 = memory[address - 2] as i32;
+                        let byte4 = memory[address - 3] as i32;
 
                         let full = byte1 | (byte2 << 8) | (byte3 << 16) | (byte4 << 24);
 
@@ -298,7 +302,7 @@ fn simulate(mut path: String, output_path: String) {
                         let left_half = (full >> 8) as u8;
 
                         memory[address] = right_half;
-                        memory[address + 1] = left_half;
+                        memory[address - 1] = left_half;
                     }
                     0b010 => {
                         // SW
@@ -311,9 +315,9 @@ fn simulate(mut path: String, output_path: String) {
                         let byte4 = ((full >> 24) & 0xFF) as u8;
 
                         memory[address] = byte1;
-                        memory[address + 1] = byte2;
-                        memory[address + 2] = byte3;
-                        memory[address + 3] = byte4;
+                        memory[address - 1] = byte2;
+                        memory[address - 2] = byte3;
+                        memory[address - 3] = byte4;
                     }
                     _ => {
                         println!("Unknown func3 value for a store instruction");
@@ -476,6 +480,7 @@ fn simulate(mut path: String, output_path: String) {
             break;
         }
 
+        regs[0] = 0;
         counter += 1;
         println!("After instruction {}", counter);
         for (i, reg) in regs.iter().enumerate() {
