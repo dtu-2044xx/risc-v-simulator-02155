@@ -35,10 +35,11 @@ fn decode_imm_s(instr: u32) -> i32 {
 }
 
 fn decode_imm_b(instr: u32) -> i32 {
-    (instr as i32) >> 8 & 0b1111
-        | (instr as i32) >> 21 & 0b11_1111_0000
-        | (instr as i32) << 3 & 0b100_0000_0000
-        | (instr as i32) >> 20 & 0b1000_0000_0000
+    ((instr & 0x80000000) as i32
+        | (instr as i32) << 23 & 0x40000000
+        | (instr as i32) >> 1 & 0x3F000000
+        | (instr as i32) << 12 & 0xF00000)//0x100000)
+        >> 19
 }
 
 fn decode_imm_u(instr: u32) -> i32 {
@@ -151,14 +152,16 @@ fn simulate(mut path: String) {
                 // JAL
                 let rd = decode_rd(instr);
                 let imm = decode_imm_j(instr);
-                todo!()
+                regs[rd as usize] = pc + 4;
+                pc += imm;
             }
             0b1100111 => {
                 // JALR
                 let rd = decode_rd(instr);
                 let rs1 = decode_rs1(instr);
                 let imm = decode_imm_i(instr);
-                todo!()
+                regs[rd as usize] = pc + 4;
+                pc = regs[rs1 as usize] + imm;
             }
             0b0001111 => {
                 // PAUSE
@@ -179,27 +182,39 @@ fn simulate(mut path: String) {
                 match func3 {
                     0b000 => {
                         // BEQ
-                        todo!()
+                        if regs[rs1 as usize] == regs[rs2 as usize] {
+                            pc += imm - 4;
+                        }
                     }
                     0b001 => {
                         // BNE
-                        todo!()
+                        if regs[rs1 as usize] != regs[rs2 as usize] {
+                            pc += imm - 4;
+                        }
                     }
                     0b100 => {
                         // BLT
-                        todo!()
+                        if (regs[rs1 as usize] as i32) < (regs[rs2 as usize] as i32) {
+                            pc += imm - 4;
+                        }
                     }
                     0b101 => {
                         // BGE
-                        todo!()
+                        if (regs[rs1 as usize] as i32) >= (regs[rs2 as usize] as i32) {
+                            pc += imm - 4;
+                        }
                     }
                     0b110 => {
                         // BLTU
-                        todo!()
+                        if (regs[rs1 as usize] as u32) < (regs[rs2 as usize] as u32) {
+                            pc += imm - 4;
+                        }
                     }
                     0b111 => {
                         // BGEU
-                        todo!()
+                        if (regs[rs1 as usize] as u32) >= (regs[rs2 as usize] as u32) {
+                            pc += imm - 4;
+                        }
                     }
                     _ => {
                         println!("Unknown func3 value for a branch instruction");
@@ -510,6 +525,60 @@ mod tests {
 
                         simulate(format!(
                             "./autotest/task1/{0}.bin",
+                            file_without_ext.to_str().unwrap()
+                        ));
+
+                        let actual_bytes = match fs::read("./test.res") {
+                            Ok(bytes) => bytes,
+                            Err(error) => panic!("Error in reading actual output file: {error:?}"),
+                        };
+
+                        let equal = expected_bytes.eq(&actual_bytes);
+
+                        if !equal {
+                            println!(
+                                "--- {0} is not equal ---",
+                                file_without_ext.to_str().unwrap()
+                            );
+                            assert_eq!(expected_bytes, actual_bytes);
+                        }
+
+                        last_run_file = file_without_ext.to_os_string();
+                    }
+                }
+                Err(error) => panic!("Error in reading file entry: {error:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn task_2_tests() {
+        let paths = match fs::read_dir("./autotest/task2") {
+            Ok(r) => r,
+            Err(error) => panic!("Error in reading test folder content: {error:?}"),
+        };
+
+        let mut last_run_file = OsStr::new("").to_os_string();
+
+        for path in paths {
+            match path {
+                Ok(file) => {
+                    let file_with_ext = file.file_name().into_string().unwrap();
+                    let file_without_ext = Path::new(&file_with_ext).file_stem().unwrap();
+
+                    if !file_without_ext.eq(&last_run_file) {
+                        let expected_bytes = match fs::read(format!(
+                            "./autotest/task2/{0}.res",
+                            file_without_ext.to_str().unwrap()
+                        )) {
+                            Ok(bytes) => bytes,
+                            Err(error) => {
+                                panic!("Error in reading expected output file: {error:?}")
+                            }
+                        };
+
+                        simulate(format!(
+                            "./autotest/task2/{0}.bin",
                             file_without_ext.to_str().unwrap()
                         ));
 
