@@ -214,29 +214,44 @@ fn simulate(mut path: String) {
                 let imm = decode_imm_i(instr);
                 let func3 = decode_func3(instr);
                 match func3 {
-                    0b000 | 0b100 => {
-                        // LB & LBU
-                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
-                        regs[rd as usize] = memory[address] as u32;
+                    0b000 => {
+                        // LB
+                        let address = (regs[rs1 as usize] + imm) as usize;
+                        regs[rd as usize] = memory[address] as i32;
                     }
-                    0b001 | 0b101 => {
-                        // LH & LHU
-                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                    0b100 => {
+                        // LBU
+                        let address = ((regs[rs1 as usize] as u32) + (imm as u32)) as usize;
+                        regs[rd as usize] = memory[address] as i32;
+                    }
+                    0b001 => {
+                        // LH
+                        let address = (regs[rs1 as usize] + imm) as usize;
+                        let right_half = memory[address] as i16;
+                        let left_half = memory[address + 1] as i16;
+
+                        let full = right_half | (left_half << 8);
+
+                        regs[rd as usize] = full as i32;
+                    }
+                    0b101 => {
+                        // LHU
+                        let address = ((regs[rs1 as usize] as u32) + (imm as u32)) as usize;
                         let right_half = memory[address] as u16;
                         let left_half = memory[address + 1] as u16;
 
                         let full = right_half | (left_half << 8);
 
-                        regs[rd as usize] = full as u32;
+                        regs[rd as usize] = full as i32;
                     }
                     0b010 => {
                         // LW
-                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        let address = (regs[rs1 as usize] + imm) as usize;
                         // Byte order from least significant to most significant (little endian)
-                        let byte1 = memory[address] as u32;
-                        let byte2 = memory[address + 1] as u32;
-                        let byte3 = memory[address + 2] as u32;
-                        let byte4 = memory[address + 3] as u32;
+                        let byte1 = memory[address] as i32;
+                        let byte2 = memory[address + 1] as i32;
+                        let byte3 = memory[address + 2] as i32;
+                        let byte4 = memory[address + 3] as i32;
 
                         let full = byte1 | (byte2 << 8) | (byte3 << 16) | (byte4 << 24);
 
@@ -257,12 +272,12 @@ fn simulate(mut path: String) {
                 match func3 {
                     0b000 => {
                         // SB
-                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        let address = (regs[rs1 as usize] + imm) as usize;
                         memory[address] = regs[rs2 as usize] as u8;
                     }
                     0b001 => {
                         // SH
-                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        let address = (regs[rs1 as usize] + imm) as usize;
                         let full = regs[rs2 as usize];
                         let right_half = (full & 0xFF) as u8;
                         let left_half = (full >> 8) as u8;
@@ -272,7 +287,7 @@ fn simulate(mut path: String) {
                     }
                     0b010 => {
                         // SW
-                        let address = (regs[rs1 as usize] + (imm as u32)) as usize;
+                        let address = (regs[rs1 as usize] + imm) as usize;
                         let full = regs[rs2 as usize];
                         // Byte order from least significant to most significant (little endian)
                         let byte1 = (full & 0xFF) as u8;
