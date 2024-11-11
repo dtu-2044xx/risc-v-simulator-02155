@@ -114,7 +114,9 @@ fn main() {
 fn simulate(mut path: String) {
     if path.eq("") {
         let args: Vec<String> = env::args().collect();
-        is_valid_input();
+        if !is_valid_input() {
+            return;
+        }
         path = args[1].to_owned();
     }
 
@@ -123,6 +125,8 @@ fn simulate(mut path: String) {
 
     let mut pc: u32 = 0;
     let mut regs: Vec<i32> = vec![0; 32];
+
+    let mut counter = 0;
 
     println!("Starting simulation");
 
@@ -275,14 +279,14 @@ fn simulate(mut path: String) {
                     }
                     0b010 => {
                         // SLTI
-                        regs[rd as usize] = match (regs[rs1 as usize] as i32) < (imm as i32) {
+                        regs[rd as usize] = match regs[rs1 as usize] < imm {
                             true => 1,
                             false => 0,
                         }
                     }
                     0b011 => {
                         // SLTIU
-                        regs[rd as usize] = match regs[rs1 as usize] < imm {
+                        regs[rd as usize] = match (regs[rs1 as usize] as u32) < (imm as u32) {
                             true => 1,
                             false => 0,
                         }
@@ -308,11 +312,11 @@ fn simulate(mut path: String) {
                         match func7 {
                             0b0000000 => {
                                 // SRLI
-                                regs[rd as usize] = regs[rs1 as usize] >> shamt;
+                                regs[rd as usize] = ((regs[rs1 as usize] as u32) >> shamt) as i32;
                             }
                             0b0100000 => {
                                 // SRAI
-                                regs[rd as usize] = (regs[rs1 as usize] as i32) >> (shamt as i8);
+                                regs[rd as usize] = regs[rs1 as usize] >> shamt;
                             }
                             _ => {
                                 println!("Unknown func7 value for a shifting instruction");
@@ -356,11 +360,10 @@ fn simulate(mut path: String) {
                     }
                     0b010 => {
                         // SLT
-                        regs[rd as usize] =
-                            match (regs[rs1 as usize] as i32) < (regs[rs2 as usize] as i32) {
-                                true => 1,
-                                false => 0,
-                            };
+                        regs[rd as usize] = match regs[rs1 as usize] < regs[rs2 as usize] {
+                            true => 1,
+                            false => 0,
+                        };
                     }
                     0b011 => {
                         // SLTU
@@ -378,11 +381,12 @@ fn simulate(mut path: String) {
                         match func7 {
                             0b0000000 => {
                                 // SRL
-                                regs[rd as usize] = regs[rs1 as usize] >> regs[rs2 as usize];
+                                regs[rd as usize] =
+                                    ((regs[rs1 as usize] as u32) >> regs[rs2 as usize]) as i32;
                             }
                             0b0100000 => {
                                 // SRA
-                                regs[rd as usize] = regs[rs1 as usize] as i32 >> regs[rs2 as usize];
+                                regs[rd as usize] = regs[rs1 as usize] >> regs[rs2 as usize];
                             }
                             _ => {
                                 println!("Unknown func7 value for SRL or SRA instruction");
@@ -415,6 +419,9 @@ fn simulate(mut path: String) {
         if (pc >> 2) as usize >= progr.len() {
             break;
         }
+
+        counter += 1;
+        println!("After instruction {}", counter);
         for (i, reg) in regs.iter().enumerate() {
             println!("Reg {i} = {reg}")
         }
