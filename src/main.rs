@@ -86,8 +86,10 @@ fn is_valid_input() -> bool {
     true
 }
 
-fn read_file_as_u32_vec(path: &str) -> Vec<u32> {
+fn read_file_as_u32_vec(path: &str, memory: &mut [u8]) -> Vec<u32> {
     let data: Vec<u8> = fs::read(path).expect("Failed to read file");
+
+    memory[0..data.len()].copy_from_slice(&data[..]);
 
     let num = data.len() / 4;
 
@@ -125,12 +127,12 @@ fn simulate(mut path: String, output_path: String) {
         path = args[1].to_owned();
     }
 
-    let progr = read_file_as_u32_vec(&path);
+    let mut memory: Vec<u8> = vec![0; 1_048_576];
+    let progr = read_file_as_u32_vec(&path, &mut memory);
     print_bin(&progr);
 
     let mut pc: i32 = 0;
     let mut regs: Vec<i32> = vec![0; 32];
-    let mut memory: Vec<u8> = vec![0; 1_048_576];
     let mut counter = 0;
 
     println!("Starting simulation");
