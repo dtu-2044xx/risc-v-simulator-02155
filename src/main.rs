@@ -676,4 +676,61 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn task_4_tests() {
+        let paths = match fs::read_dir("./autotest/task4") {
+            Ok(r) => r,
+            Err(error) => panic!("Error in reading test folder content: {error:?}"),
+        };
+
+        let mut last_run_file = OsStr::new("").to_os_string();
+
+        for path in paths {
+            match path {
+                Ok(file) => {
+                    let file_with_ext = file.file_name().into_string().unwrap();
+                    let file_without_ext = Path::new(&file_with_ext).file_stem().unwrap();
+
+                    if !file_without_ext.eq(&last_run_file) {
+                        let expected_bytes = match fs::read(format!(
+                            "./autotest/task4/{0}.res",
+                            file_without_ext.to_str().unwrap()
+                        )) {
+                            Ok(bytes) => bytes,
+                            Err(error) => {
+                                panic!("Error in reading expected output file: {error:?}")
+                            }
+                        };
+
+                        simulate(
+                            format!(
+                                "./autotest/task4/{0}.bin",
+                                file_without_ext.to_str().unwrap()
+                            ),
+                            String::from("task4.res"),
+                        );
+
+                        let actual_bytes = match fs::read("./task4.res") {
+                            Ok(bytes) => bytes,
+                            Err(error) => panic!("Error in reading actual output file: {error:?}"),
+                        };
+
+                        let equal = expected_bytes.eq(&actual_bytes);
+
+                        if !equal {
+                            println!(
+                                "--- {0} is not equal ---",
+                                file_without_ext.to_str().unwrap()
+                            );
+                            assert_eq!(expected_bytes, actual_bytes);
+                        }
+
+                        last_run_file = file_without_ext.to_os_string();
+                    }
+                }
+                Err(error) => panic!("Error in reading file entry: {error:?}"),
+            }
+        }
+    }
 }
