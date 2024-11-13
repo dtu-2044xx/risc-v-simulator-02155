@@ -86,10 +86,12 @@ fn is_valid_input() -> bool {
     true
 }
 
-fn read_file_as_u32_vec(path: &str, memory: &mut [u8]) -> Vec<u32> {
+fn read_file_as_u32_vec(path: &str, memory: &mut [i8]) -> Vec<u32> {
     let data: Vec<u8> = fs::read(path).expect("Failed to read file");
 
-    memory[0..data.len()].copy_from_slice(&data[..]);
+    for i in 0..data.len() {
+        memory[i] = data[i] as i8;
+    }
 
     let num = data.len() / 4;
 
@@ -127,7 +129,7 @@ fn simulate(mut path: String, output_path: String) {
         path = args[1].to_owned();
     }
 
-    let mut memory: Vec<u8> = vec![0; 1_048_576];
+    let mut memory: Vec<i8> = vec![0; 1_048_576];
     let progr = read_file_as_u32_vec(&path, &mut memory);
     print_bin(&progr);
 
@@ -243,13 +245,13 @@ fn simulate(mut path: String, output_path: String) {
                     0b100 => {
                         // LBU
                         let address = ((regs[rs1 as usize] as u32) + (imm as u32)) as usize;
-                        regs[rd as usize] = memory[address] as i32;
+                        regs[rd as usize] = (memory[address] as i32) & 0xFF;
                     }
                     0b001 => {
                         // LH
                         let address = (regs[rs1 as usize] + imm) as usize;
-                        let right_half = memory[address] as i16;
-                        let left_half = memory[address - 1] as i16;
+                        let right_half = (memory[address] as i16) & 0xFF;
+                        let left_half = memory[address + 1] as i16;
 
                         let full = right_half | (left_half << 8);
 
@@ -258,21 +260,21 @@ fn simulate(mut path: String, output_path: String) {
                     0b101 => {
                         // LHU
                         let address = ((regs[rs1 as usize] as u32) + (imm as u32)) as usize;
-                        let right_half = memory[address] as u16;
-                        let left_half = memory[address + 1] as u16;
+                        let right_half = (memory[address] as i16) & 0xFF;
+                        let left_half = memory[address + 1] as i16;
 
                         let full = right_half | (left_half << 8);
 
-                        regs[rd as usize] = full as i32;
+                        regs[rd as usize] = (full as i32) & 0xFFFF;
                     }
                     0b010 => {
                         // LW
                         let address = (regs[rs1 as usize] + imm) as usize;
                         // Byte order from least significant to most significant (little endian)
-                        let byte1 = memory[address] as i32;
-                        let byte2 = memory[address - 1] as i32;
-                        let byte3 = memory[address - 2] as i32;
-                        let byte4 = memory[address - 3] as i32;
+                        let byte1 = (memory[address] as i32) & 0xFF;
+                        let byte2 = (memory[address + 1] as i32) & 0xFF;
+                        let byte3 = (memory[address + 2] as i32) & 0xFF;
+                        let byte4 = memory[address + 3] as i32;
 
                         let full = byte1 | (byte2 << 8) | (byte3 << 16) | (byte4 << 24);
 
@@ -294,32 +296,32 @@ fn simulate(mut path: String, output_path: String) {
                     0b000 => {
                         // SB
                         let address = (regs[rs1 as usize] + imm) as usize;
-                        memory[address] = regs[rs2 as usize] as u8;
+                        memory[address] = (regs[rs2 as usize] & 0xFF) as i8;
                     }
                     0b001 => {
                         // SH
                         let address = (regs[rs1 as usize] + imm) as usize;
                         let full = regs[rs2 as usize];
-                        let right_half = (full & 0xFF) as u8;
-                        let left_half = (full >> 8) as u8;
+                        let right_half = (full & 0xFF) as i8;
+                        let left_half = ((full >> 8) & 0xFF) as i8;
 
                         memory[address] = right_half;
-                        memory[address - 1] = left_half;
+                        memory[address + 1] = left_half;
                     }
                     0b010 => {
                         // SW
                         let address = (regs[rs1 as usize] + imm) as usize;
                         let full = regs[rs2 as usize];
                         // Byte order from least significant to most significant (little endian)
-                        let byte1 = (full & 0xFF) as u8;
-                        let byte2 = ((full >> 8) & 0xFF) as u8;
-                        let byte3 = ((full >> 16) & 0xFF) as u8;
-                        let byte4 = ((full >> 24) & 0xFF) as u8;
+                        let byte1 = (full & 0xFF) as i8;
+                        let byte2 = ((full >> 8) & 0xFF) as i8;
+                        let byte3 = ((full >> 16) & 0xFF) as i8;
+                        let byte4 = ((full >> 24) & 0xFF) as i8;
 
                         memory[address] = byte1;
-                        memory[address - 1] = byte2;
-                        memory[address - 2] = byte3;
-                        memory[address - 3] = byte4;
+                        memory[address + 1] = byte2;
+                        memory[address + 2] = byte3;
+                        memory[address + 3] = byte4;
                     }
                     _ => {
                         println!("Unknown func3 value for a store instruction");
