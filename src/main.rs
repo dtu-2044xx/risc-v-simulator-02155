@@ -506,9 +506,8 @@ mod tests {
     use super::*; //Uncomment when we make the tests create the simulator object.
     use std::{ffi::OsStr, fs, path::Path};
 
-    #[test]
-    fn task_1_tests() {
-        let paths = match fs::read_dir("./autotest/task1") {
+    fn sim_bin_in_folder(folder_path: &str) {
+        let paths = match fs::read_dir(folder_path) {
             Ok(r) => r,
             Err(error) => panic!("Error in reading test folder content: {error:?}"),
         };
@@ -522,25 +521,22 @@ mod tests {
                     let file_without_ext = Path::new(&file_with_ext).file_stem().unwrap();
 
                     if !file_without_ext.eq(&last_run_file) {
-                        let expected_bytes = match fs::read(format!(
-                            "./autotest/task1/{0}.res",
-                            file_without_ext.to_str().unwrap()
-                        )) {
-                            Ok(bytes) => bytes,
-                            Err(error) => {
-                                panic!("Error in reading expected output file: {error:?}")
-                            }
-                        };
+                        let test_name = file_without_ext.to_str().unwrap();
+                        let expected_bytes =
+                            match fs::read(format!("{}/{}.res", folder_path, test_name)) {
+                                Ok(bytes) => bytes,
+                                Err(error) => {
+                                    panic!("Error in reading expected output file: {error:?}")
+                                }
+                            };
 
+                        let output_path = format!("./autotest/result/{}.res", test_name);
                         simulate(
-                            format!(
-                                "./autotest/task1/{0}.bin",
-                                file_without_ext.to_str().unwrap(),
-                            ),
-                            String::from("task1.res"),
+                            format!("{}/{}.bin", folder_path, file_without_ext.to_str().unwrap(),),
+                            output_path.clone(),
                         );
 
-                        let actual_bytes = match fs::read("./task1.res") {
+                        let actual_bytes = match fs::read(output_path) {
                             Ok(bytes) => bytes,
                             Err(error) => panic!("Error in reading actual output file: {error:?}"),
                         };
@@ -561,176 +557,25 @@ mod tests {
                 Err(error) => panic!("Error in reading file entry: {error:?}"),
             }
         }
+    }
+
+    #[test]
+    fn task_1_tests() {
+        sim_bin_in_folder("./autotest/task1");
     }
 
     #[test]
     fn task_2_tests() {
-        let paths = match fs::read_dir("./autotest/task2") {
-            Ok(r) => r,
-            Err(error) => panic!("Error in reading test folder content: {error:?}"),
-        };
-
-        let mut last_run_file = OsStr::new("").to_os_string();
-
-        for path in paths {
-            match path {
-                Ok(file) => {
-                    let file_with_ext = file.file_name().into_string().unwrap();
-                    let file_without_ext = Path::new(&file_with_ext).file_stem().unwrap();
-
-                    if !file_without_ext.eq(&last_run_file) {
-                        let expected_bytes = match fs::read(format!(
-                            "./autotest/task2/{0}.res",
-                            file_without_ext.to_str().unwrap()
-                        )) {
-                            Ok(bytes) => bytes,
-                            Err(error) => {
-                                panic!("Error in reading expected output file: {error:?}")
-                            }
-                        };
-
-                        simulate(
-                            format!(
-                                "./autotest/task2/{0}.bin",
-                                file_without_ext.to_str().unwrap()
-                            ),
-                            String::from("task2.res"),
-                        );
-
-                        let actual_bytes = match fs::read("./task2.res") {
-                            Ok(bytes) => bytes,
-                            Err(error) => panic!("Error in reading actual output file: {error:?}"),
-                        };
-
-                        let equal = expected_bytes.eq(&actual_bytes);
-
-                        if !equal {
-                            println!(
-                                "--- {0} is not equal ---",
-                                file_without_ext.to_str().unwrap()
-                            );
-                            assert_eq!(expected_bytes, actual_bytes);
-                        }
-
-                        last_run_file = file_without_ext.to_os_string();
-                    }
-                }
-                Err(error) => panic!("Error in reading file entry: {error:?}"),
-            }
-        }
+        sim_bin_in_folder("./autotest/task2");
     }
 
     #[test]
     fn task_3_tests() {
-        let paths = match fs::read_dir("./autotest/task3") {
-            Ok(r) => r,
-            Err(error) => panic!("Error in reading test folder content: {error:?}"),
-        };
-
-        let mut last_run_file = OsStr::new("").to_os_string();
-
-        for path in paths {
-            match path {
-                Ok(file) => {
-                    let file_with_ext = file.file_name().into_string().unwrap();
-                    let file_without_ext = Path::new(&file_with_ext).file_stem().unwrap();
-
-                    if !file_without_ext.eq(&last_run_file) {
-                        let expected_bytes = match fs::read(format!(
-                            "./autotest/task3/{0}.res",
-                            file_without_ext.to_str().unwrap()
-                        )) {
-                            Ok(bytes) => bytes,
-                            Err(error) => {
-                                panic!("Error in reading expected output file: {error:?}")
-                            }
-                        };
-
-                        simulate(
-                            format!(
-                                "./autotest/task3/{0}.bin",
-                                file_without_ext.to_str().unwrap()
-                            ),
-                            String::from("task3.res"),
-                        );
-
-                        let actual_bytes = match fs::read("./task3.res") {
-                            Ok(bytes) => bytes,
-                            Err(error) => panic!("Error in reading actual output file: {error:?}"),
-                        };
-
-                        let equal = expected_bytes.eq(&actual_bytes);
-
-                        if !equal {
-                            println!(
-                                "--- {0} is not equal ---",
-                                file_without_ext.to_str().unwrap()
-                            );
-                            assert_eq!(expected_bytes, actual_bytes);
-                        }
-
-                        last_run_file = file_without_ext.to_os_string();
-                    }
-                }
-                Err(error) => panic!("Error in reading file entry: {error:?}"),
-            }
-        }
+        sim_bin_in_folder("./autotest/task3");
     }
 
     #[test]
     fn task_4_tests() {
-        let paths = match fs::read_dir("./autotest/task4") {
-            Ok(r) => r,
-            Err(error) => panic!("Error in reading test folder content: {error:?}"),
-        };
-
-        let mut last_run_file = OsStr::new("").to_os_string();
-
-        for path in paths {
-            match path {
-                Ok(file) => {
-                    let file_with_ext = file.file_name().into_string().unwrap();
-                    let file_without_ext = Path::new(&file_with_ext).file_stem().unwrap();
-
-                    if !file_without_ext.eq(&last_run_file) {
-                        let expected_bytes = match fs::read(format!(
-                            "./autotest/task4/{0}.res",
-                            file_without_ext.to_str().unwrap()
-                        )) {
-                            Ok(bytes) => bytes,
-                            Err(error) => {
-                                panic!("Error in reading expected output file: {error:?}")
-                            }
-                        };
-
-                        simulate(
-                            format!(
-                                "./autotest/task4/{0}.bin",
-                                file_without_ext.to_str().unwrap()
-                            ),
-                            String::from("task4.res"),
-                        );
-
-                        let actual_bytes = match fs::read("./task4.res") {
-                            Ok(bytes) => bytes,
-                            Err(error) => panic!("Error in reading actual output file: {error:?}"),
-                        };
-
-                        let equal = expected_bytes.eq(&actual_bytes);
-
-                        if !equal {
-                            println!(
-                                "--- {0} is not equal ---",
-                                file_without_ext.to_str().unwrap()
-                            );
-                            assert_eq!(expected_bytes, actual_bytes);
-                        }
-
-                        last_run_file = file_without_ext.to_os_string();
-                    }
-                }
-                Err(error) => panic!("Error in reading file entry: {error:?}"),
-            }
-        }
+        sim_bin_in_folder("./autotest/task4");
     }
 }
