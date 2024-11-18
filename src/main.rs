@@ -15,7 +15,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
 
-    use super::*; //Uncomment when we make the tests create the simulator object.
+    use super::*;
     use std::{ffi::OsStr, fs, path::Path};
 
     fn sim_bin_in_folder(folder_path: &str) {

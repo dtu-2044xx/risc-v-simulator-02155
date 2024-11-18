@@ -52,8 +52,8 @@ impl Cpu {
 
         let input_data: Vec<u8> = read(path).expect("Failed to read file");
 
-        for i in 0..input_data.len() {
-            cpu.memory[i] = input_data[i] as i8;
+        for (i, elem) in input_data.iter().enumerate() {
+            cpu.memory[i] = *elem as i8;
         }
 
         Some(cpu)
