@@ -41,13 +41,13 @@ s((Start))
 --> inputcheck1(Was 1, and only 1 argument given?) -- No --> e((End))
 inputcheck1 -- Yes --> inputcheck2(Is the argument a valid file path?) -- No --> e
 inputcheck2 -- Yes --> readIns(Read file as byte array)
---> combineIns(Combine every four bytes to a word, an instruction)
+--> combineIns(Combine four bytes to a word, an instruction)
 --> read(Read an instruction) --> opcode(Decode opcode)
 --> isType1(Is instruction = LUI, AUIPC, JAL, JALR, PAUSE or ECALL?)
 -- Yes --> decode(Decode instruction) --> execute(Execute instruction)
-isType1 -- No --> func3(Decode func3) --> isType2(Is instruction = SRLI, SRAI, ADD or SUB?) -- Yes --> func7(Decode func7) --> decode
-isType2 -- No --> decode
-execute --> more(Are there more instruction left?) -- Yes --> read
+isType1 -- No --> f(Decode instruction) --> isType2(Match func3. Is instruction = SRLI, SRAI, ADD, SUB, SRL or SRA?) -- Yes --> func7(Match func7) --> execute
+isType2 -- No --> execute
+execute --> more(Are there more instruction left?) -- Yes --> combineIns
 more -- No --> print(Dump registers to file) --> e
-execute -- ecall 10 or 93 --> print
+execute -- ecall 10 --> print
 ```
