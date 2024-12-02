@@ -108,10 +108,6 @@ impl Cpu {
                     self.registers[rd as usize] = self.pc + 4;
                     self.pc = self.registers[rs1 as usize] + imm - 4;
                 }
-                0b0001111 => {
-                    // PAUSE
-                    todo!()
-                }
                 0b1110011 => {
                     // ECALL
                     if self.registers[17] == 10 {
@@ -446,11 +442,11 @@ impl Cpu {
             }
 
             self.registers[0] = 0;
-            for (i, reg) in self.registers.iter().enumerate() {
-                println!("Reg {i} = {reg}")
-            }
-            println!()
         }
+        for (i, reg) in self.registers.iter().enumerate() {
+            println!("Reg {i} = {reg}")
+        }
+        println!();
         match self.write_regs_to_output_file(output_path) {
             Ok(_) => (),
             Err(error) => {
