@@ -2,10 +2,33 @@ mod cpu;
 mod decoders;
 
 use cpu::Cpu;
-use std::process::exit;
+use std::{env, path::Path, process::exit};
+
+fn is_valid_input() -> bool {
+    let args: Vec<String> = env::args().collect();
+
+    if args.len() != 2 {
+        println!("Expected 1 argument");
+        return false;
+    }
+
+    let path = Path::new(&args[1]);
+    if !path.is_file() {
+        println!("Expected argumet to be path to file");
+        return false;
+    }
+
+    println!("The path given is {}.", args[1]);
+    true
+}
 
 fn main() {
-    let mut cpu = match Cpu::new("") {
+    let args: Vec<String> = env::args().collect();
+    if !is_valid_input() {
+        return;
+    }
+    let path = args[1].clone();
+    let mut cpu = match Cpu::new(&path) {
         None => exit(1),
         Some(cpu) => cpu,
     };

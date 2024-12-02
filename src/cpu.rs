@@ -1,29 +1,9 @@
 use crate::decoders::*;
 use std::{
-    env,
     fs::{read, File},
     io::{Error, Write},
-    path::Path,
     process::exit,
 };
-
-fn is_valid_input() -> bool {
-    let args: Vec<String> = env::args().collect();
-
-    if args.len() != 2 {
-        println!("Expected 1 argument");
-        return false;
-    }
-
-    let path = Path::new(&args[1]);
-    if !path.is_file() {
-        println!("Expected argumet to be path to file");
-        return false;
-    }
-
-    println!("The path given is {}.", args[1]);
-    true
-}
 
 pub struct Cpu {
     pub memory: Vec<i8>,
@@ -40,17 +20,7 @@ impl Cpu {
             registers: vec![0; 32],
         };
 
-        let mut path: String = binary_file_path.to_string();
-
-        if binary_file_path.eq("") {
-            let args: Vec<String> = env::args().collect();
-            if !is_valid_input() {
-                return None;
-            }
-            path = args[1].clone();
-        }
-
-        let input_data: Vec<u8> = read(path).expect("Failed to read file");
+        let input_data: Vec<u8> = read(binary_file_path).expect("Failed to read file");
 
         for (i, elem) in input_data.iter().enumerate() {
             cpu.memory[i] = *elem as i8;
