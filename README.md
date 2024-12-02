@@ -27,30 +27,3 @@ Our automated tests can be executed with:
 `cargo test`
 
 This goes though every `.bin` in the task1, 2, 3 and 4 folders and compares our output with the expected output automatically.
-
-## Utilities
-
-- Vector of u8 to a u32 converter.
-- u32 to vector of u8 converter.
-
-# Design
-
-## Flowchart
-
-```mermaid
-flowchart TD
-
-s((Start))
---> inputcheck1(Was 1, and only 1 argument given?) -- No --> e((End))
-inputcheck1 -- Yes --> inputcheck2(Is the argument a valid file path?) -- No --> e
-inputcheck2 -- Yes --> readIns(Read file as byte array)
---> combineIns(Combine four bytes to a word, an instruction)
---> read(Read an instruction) --> opcode(Decode opcode)
---> isType1(Is instruction = LUI, AUIPC, JAL, JALR, PAUSE or ECALL?)
--- Yes --> decode(Decode instruction) --> execute(Execute instruction)
-isType1 -- No --> f(Decode instruction) --> isType2(Match func3. Is instruction = SRLI, SRAI, ADD, SUB, SRL or SRA?) -- Yes --> func7(Match func7) --> execute
-isType2 -- No --> execute
-execute --> more(Are there more instruction left?) -- Yes --> combineIns
-more -- No --> print(Dump registers to file) --> e
-execute -- ecall 10 --> print
-```
