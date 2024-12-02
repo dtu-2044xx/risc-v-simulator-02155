@@ -1,53 +1,29 @@
-# Design
+> All `cargo` commands must be executed in the root of our repository
 
-## Memory
+# Building and running the simulator
 
-### Proposal 1
+Our simulator is written in [Rust](https://www.rust-lang.org/). We have developed and tested our simulator on:
 
-A mapping from an address to a Data object. The data object contains both the value, that should be stored on the address, and how many bytes the data takes up.
-The memory struct has a size and is updated accordingly when something is added to the memory, so that the memory limit is enforced.
+- A WSL Docker development container running Debian Bookworm with `rustc` version 1.82.0.
+- A WSL Docker development container running Ubuntu 24.04 with `rustc` version 1.83.0.
+- MacOS 14.6.1 (Sonoma) with `rustc` version 1.83.0.
 
-### Proposal 2
+To build our application:
 
-Just use a vector. Each element is u8 and `LW` reads 4 elements from the given address and combines them to a u32. `SW` receives a u32, converts it to a u8 vector and writes to the array starting from the given address.
+`cargo build --release`
 
-An address to index converter is needed.
+The output is in `./target/release/`, where the executable will have the name `risc-v-sim`.
 
-Remember to choose endian type.
+To run our application:
 
-## Registers
+`risc-v-sim <path-to-.bin-file>`
 
-### Proposal 1
+The simulator will execute the given `.bin` file and print the register values in the console and do a binary dump to a file called `output.res`, which is located in the directory that the simulator was executed from.
 
-A register enum that has all of the names, they are mapped .
+# Running our automated tests
 
-A register struct contains a name, that is an enum, and a values.
+Our automated tests can be executed with:
 
-The main simulator has a vector of registers structs.
+`cargo test`
 
-## Utilities
-
-- Vector of u8 to a u32 converter.
-- u32 to vector of u8 converter.
-
-# Design
-
-## Flowchart
-
-```mermaid
-flowchart TD
-
-s((Start))
---> inputcheck1(Was 1, and only 1 argument given?) -- No --> e((End))
-inputcheck1 -- Yes --> inputcheck2(Is the argument a valid file path?) -- No --> e
-inputcheck2 -- Yes --> readIns(Read file as byte array)
---> combineIns(Combine every four bytes to a word, an instruction)
---> read(Read an instruction) --> opcode(Decode opcode)
---> isType1(Is instruction = LUI, AUIPC, JAL, JALR, PAUSE or ECALL?)
--- Yes --> decode(Decode instruction) --> execute(Execute instruction)
-isType1 -- No --> func3(Decode func3) --> isType2(Is instruction = SRLI, SRAI, ADD or SUB?) -- Yes --> func7(Decode func7) --> decode
-isType2 -- No --> decode
-execute --> more(Are there more instruction left?) -- Yes --> read
-more -- No --> print(Dump registers to file) --> e
-execute -- ecall 10 or 93 --> print
-```
+This goes though every `.bin` in the task1, 2, 3 and 4 folders and compares our output with the expected output automatically.
